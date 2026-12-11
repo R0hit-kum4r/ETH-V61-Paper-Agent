@@ -17,10 +17,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - name: Checkout adaptive branch
+      - name: Checkout main
         uses: actions/checkout@v6
         with:
-          ref: adaptive-v62
+          ref: main
           fetch-depth: 0
       - name: Set up Python
         uses: actions/setup-python@v6
@@ -44,5 +44,5 @@ jobs:
             echo "No learning-state changes."
           else
             git commit -m "Update adaptive v62 learning state"
-            git push origin adaptive-v62
+            git push origin HEAD:main
           fi
