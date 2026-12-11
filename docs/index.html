@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0b1220"><title>ETH Adaptive V62 Dashboard</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1220;--panel:#121c2e;--muted:#91a1b8;--line:#26354c;--text:#edf3fb;--green:#35c58a;--red:#ff6878;--blue:#79aaff;--amber:#f6c66b}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(135deg,#0b1220,#101b2c 60%,#0b1220);color:var(--text);font:15px/1.5 system-ui,-apple-system,Segoe UI,sans-serif}
+main{max-width:1200px;margin:auto;padding:28px 18px 60px}.top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:22px}
+h1{font-size:clamp(24px,4vw,34px);margin:0;letter-spacing:-.7px}.sub,.muted,small{color:var(--muted)}.pill{border:1px solid #27684f;color:#8ce4ba;background:#123528;padding:6px 11px;border-radius:999px;font-size:12px;font-weight:700}
+.actions{display:flex;gap:8px;align-items:center}button{background:#233550;color:var(--text);border:1px solid #385071;border-radius:9px;padding:9px 13px;cursor:pointer}button:hover{background:#2d4567}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px}.card{background:rgba(18,28,46,.94);border:1px solid var(--line);border-radius:15px;padding:17px;min-width:0;box-shadow:0 8px 24px #0002}.metric label{display:block;color:var(--muted);font-size:12px}.metric strong{display:block;font-size:27px;margin-top:5px;letter-spacing:-.5px}.green{color:var(--green)}.red{color:var(--red)}.amber{color:var(--amber)}
+section{margin-top:16px}.section-title{font-size:17px;margin:0 0 12px}.two{display:grid;grid-template-columns:1.2fr .8fr;gap:13px}.three{display:grid;grid-template-columns:repeat(3,1fr);gap:13px}
+.statusline{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}.statusline:last-child{border:0}.tag{font-size:11px;padding:3px 8px;border-radius:99px;background:#26364d;color:#c5d5ea}.tag.ok{background:#123a2b;color:#8ce4ba}.tag.fail{background:#451f2b;color:#ff9ba6}
+table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);white-space:nowrap}th{color:var(--muted);font-weight:600}td:last-child,th:last-child{text-align:right}.scroll{overflow:auto}canvas{width:100%;height:210px;display:block}.foot{margin-top:22px;color:var(--muted);font-size:12px}.notice{border-left:3px solid var(--amber);padding:10px 13px;background:#2a2519;border-radius:7px;color:#f5d99b;margin-top:14px}
+@media(max-width:850px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.two,.three{grid-template-columns:1fr}}@media(max-width:420px){main{padding:18px 12px}.metric strong{font-size:23px}}
+</style></head>
+<body><main>
+<header class="top"><div><h1>ETH Adaptive V62</h1><div class="sub">Paper-trading performance & learning monitor</div></div><div class="actions"><span class="pill">PAPER ONLY · LIVE OFF</span><button id="refresh">Refresh data ↻</button></div></header>
+<div id="updated" class="muted">Connecting to GitHub data…</div>
+<section class="grid" id="metrics">
+<div class="card metric"><label>Closed trades</label><strong id="trades">—</strong></div>
+<div class="card metric"><label>Win rate</label><strong id="winrate">—</strong></div>
+<div class="card metric"><label>Net result</label><strong id="netr">—</strong></div>
+<div class="card metric"><label>Profit factor</label><strong id="pf">—</strong></div>
+<div class="card metric"><label>Expectancy / trade</label><strong id="exp">—</strong></div>
+<div class="card metric"><label>Max drawdown</label><strong id="dd">—</strong></div>
+<div class="card metric"><label>Wins / Losses</label><strong id="wl">—</strong></div>
+<div class="card metric"><label>Open trades</label><strong id="open">—</strong></div></section>
+<section class="two"><div class="card"><h2 class="section-title">Equity curve (R)</h2><canvas id="equity" width="900" height="260"></canvas></div>
+<div class="card"><h2 class="section-title">Agent configuration</h2><div id="config"><div class="muted">Loading…</div></div></div></section>
+<section class="two"><div class="card"><h2 class="section-title">Automation health</h2><div id="workflows"><div class="muted">Loading GitHub Actions…</div></div></div>
+<div class="card"><h2 class="section-title">Learning system</h2><div id="learning"><div class="muted">Loading learner state…</div></div></div></section>
+<section class="card"><h2 class="section-title">Recent paper trades</h2><div class="scroll"><table><thead><tr><th>ID</th><th>Time (UTC)</th><th>Side</th><th>Entry</th><th>Outcome</th><th>R</th></tr></thead><tbody id="recent"><tr><td colspan="6" class="muted">Loading journal…</td></tr></tbody></table></div></section>
+<div class="notice">Research dashboard only. Journal statistics are historical paper results, not a prediction of future performance. Live execution is disabled.</div>
+<div class="foot">Source: public GitHub repository files and GitHub Actions API · <a style="color:#9bbcff" href="https://github.com/R0hit-kum4r/ETH-V61-Paper-Agent" target="_blank" rel="noopener">Open repository</a> · Data refreshes when this page loads or you press Refresh.</div>
+</main>
+<script>
+const owner='R0hit-kum4r',repo='ETH-V61-Paper-Agent',branch='main',raw='https://raw.githubusercontent.com/'+owner+'/'+repo+'/'+branch+'/';
+async function getText(path){const r=await fetch(raw+path+'?v='+Date.now());if(!r.ok)throw new Error(path+' HTTP '+r.status);return r.text()}
+function parseCSV(s){const out=[];let row=[],v='',q=false;for(let i=0;i<s.length;i++){const c=s[i];if(c==='"'&&q&&s[i+1]==='"'){v+='"';i++}else if(c==='"')q=!q;else if(c===','&&!q){row.push(v);v=''}else if((c==='\n'||c==='\r')&&!q){if(c==='\r'&&s[i+1]==='\n')i++;row.push(v);if(row.some(x=>x!==''))out.push(row);row=[];v=''}else v+=c}row.push(v);if(row.some(x=>x!==''))out.push(row);const h=out.shift();return out.map(a=>Object.fromEntries(h.map((k,i)=>[k,a[i]??''])))}
+const n=x=>Number(x)||0,fmt=x=>(x>0?'+':'')+x.toFixed(2)+'R';
+function metric(id,value,cls=''){const e=document.getElementById(id);e.textContent=value;e.className=cls}
+function draw(values){const c=document.getElementById('equity'),ctx=c.getContext('2d'),w=c.width,h=c.height;ctx.clearRect(0,0,w,h);ctx.strokeStyle='#26354c';ctx.lineWidth=1;for(let i=1;i<5;i++){let y=i*h/5;ctx.beginPath();ctx.moveTo(42,y);ctx.lineTo(w-12,y);ctx.stroke()}if(!values.length)return;let min=Math.min(0,...values),max=Math.max(1,...values),range=max-min||1;ctx.strokeStyle='#79aaff';ctx.lineWidth=3;ctx.beginPath();values.forEach((v,i)=>{let x=42+i*(w-58)/Math.max(1,values.length-1),y=h-22-(v-min)/range*(h-42);i?ctx.lineTo(x,y):ctx.moveTo(x,y)});ctx.stroke();ctx.fillStyle='#91a1b8';ctx.font='14px system-ui';ctx.fillText(max.toFixed(1)+'R',5,18);ctx.fillText(min.toFixed(1)+'R',5,h-8)}
+async function load(){document.getElementById('updated').textContent='Refreshing…';try{
+const [csv,configText,stateText,runsText]=await Promise.all([getText('v61_paper_journal.csv'),getText('adaptive_v62/config.json'),getText('adaptive_v62/state.json').catch(()=> '{}'),fetch('https://api.github.com/repos/'+owner+'/'+repo+'/actions/runs?per_page=20').then(r=>r.ok?r.json():{workflow_runs:[]}).catch(()=>({workflow_runs:[]}))]);
+const rows=parseCSV(csv),closed=rows.filter(x=>x.status?.toUpperCase()==='CLOSED'&&Number.isFinite(Number(x.R))),wins=closed.filter(x=>n(x.R)>0),losses=closed.filter(x=>n(x.R)<0),net=closed.reduce((a,x)=>a+n(x.R),0),gw=wins.reduce((a,x)=>a+n(x.R),0),gl=Math.abs(losses.reduce((a,x)=>a+n(x.R),0)),eq=[];let e=0,peak=0,dd=0;closed.forEach(x=>{e+=n(x.R);peak=Math.max(peak,e);dd=Math.max(dd,peak-e);eq.push(e)});
+metric('trades',closed.length);metric('winrate',(closed.length?wins.length/closed.length*100:0).toFixed(2)+'%');metric('netr',fmt(net),net>=0?'green':'red');metric('pf',gl?(gw/gl).toFixed(2):'—');metric('exp',(closed.length?net/closed.length:0).toFixed(3)+'R',net>=0?'green':'red');metric('dd',dd.toFixed(2)+'R');metric('wl',wins.length+' / '+losses.length);metric('open',rows.filter(x=>x.status?.toUpperCase()!=='CLOSED').length);draw(eq);
+const cfg=JSON.parse(configText),p=cfg.parameters||{},risk=cfg.immutable_risk_controls||{};document.getElementById('config').innerHTML=[['Mode',cfg.mode],['Active strategy',cfg.active_strategy],['Risk / reward','1 : '+p.rr],['Max zone age',p.max_zone_age_hours+' hours'],['Allowed sides',(p.allowed_sides||[]).join(', ')],['Trades/day',risk.max_trades_per_day],['Daily loss limit','-'+risk.max_daily_loss_r+'R'],['Live execution',cfg.live_execution?'ENABLED':'OFF']].map(([k,v])=>'<div class="statusline"><span class="muted">'+k+'</span><b>'+v+'</b></div>').join('');
+const st=JSON.parse(stateText);document.getElementById('learning').innerHTML=[['Last run',st.last_run||'Not run yet'],['Decision',st.last_decision||'—'],['Reason',st.last_reason||'—'],['Candidate count',st.candidate_count??'—'],['Promotion count',st.promotion_count??0],['Train / test',(st.train_trades??'—')+' / '+(st.test_trades??'—')]].map(([k,v])=>'<div class="statusline"><span class="muted">'+k+'</span><b style="max-width:65%;text-align:right;overflow-wrap:anywhere">'+v+'</b></div>').join('');
+const wr=runsText.workflow_runs||[];const names=['ETH Adaptive V62 Paper Agent','ETH Adaptive V62 Daily Learning'];document.getElementById('workflows').innerHTML=names.map(name=>{const r=wr.find(x=>x.name===name);if(!r)return '<div class="statusline"><span>'+name+'</span><span class="tag">No run found</span></div>';const ok=r.conclusion==='success',status=r.status==='in_progress'?'RUNNING':(r.conclusion||r.status).toUpperCase();return '<div class="statusline"><span>'+name+'<br><small>'+new Date(r.updated_at).toLocaleString()+'</small></span><a href="'+r.html_url+'" target="_blank" rel="noopener" class="tag '+(ok?'ok':r.conclusion==='failure'?'fail':'')+'">'+status+'</a></div>'}).join('');
+document.getElementById('recent').innerHTML=closed.slice(-12).reverse().map(x=>'<tr><td>'+x.trade_id+'</td><td>'+x.signal_time+'</td><td>'+x.side+'</td><td>'+x.entry+'</td><td class="'+(n(x.R)>0?'green':'red')+'">'+x.outcome+'</td><td class="'+(n(x.R)>0?'green':'red')+'">'+fmt(n(x.R))+'</td></tr>').join('')||'<tr><td colspan="6">No closed trades yet</td></tr>';
+document.getElementById('updated').textContent='Last refreshed: '+new Date().toLocaleString()+' · '+rows.length+' journal rows';
+}catch(err){document.getElementById('updated').textContent='Could not load dashboard data: '+err.message;}}
+document.getElementById('refresh').addEventListener('click',load);load();
+</script></body></html>
