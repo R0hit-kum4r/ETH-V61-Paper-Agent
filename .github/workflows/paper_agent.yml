@@ -9,7 +9,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: eth-v62-paper-agent
+  group: eth-v62-repo-writer
   cancel-in-progress: false
 
 jobs:
@@ -29,6 +29,10 @@ jobs:
           cache: pip
       - name: Install dependencies
         run: python -m pip install -r requirements.txt
+      - name: Compile Python modules and check safety config
+        run: |
+          python -m compileall -q adaptive_v62 v61_cloud_agent.py
+          python tests/test_config_safety.py
       - name: Run adaptive v62 paper cycle
         run: python -m adaptive_v62.runner
       - name: Commit paper journal
