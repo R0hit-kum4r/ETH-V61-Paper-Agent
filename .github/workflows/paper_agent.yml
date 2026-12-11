@@ -1,8 +1,6 @@
 name: ETH Adaptive V62 Paper Agent
 
 on:
-  push:
-    branches: [adaptive-v62]
   workflow_dispatch:
   schedule:
     - cron: "*/15 * * * *"
