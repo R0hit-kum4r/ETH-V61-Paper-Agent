@@ -33,7 +33,7 @@ def metrics(frame: pd.DataFrame) -> dict:
     return {"trades": int(len(r)), "wins": int((r > 0).sum()), "losses": int((r < 0).sum()),
             "win_rate": round(float((r > 0).mean() * 100), 2), "net_r": round(float(r.sum()), 3),
             "expectancy_r": round(float(r.mean()), 4),
-            "profit_factor": round(gains / losses_abs, 4) if losses_abs else float("inf"),
+            "profit_factor": round(gains / losses_abs, 4) if losses_abs else (999.0 if gains > 0 else 0.0),
             "max_drawdown_r": round(float(dd.max()), 3)}
 
 
