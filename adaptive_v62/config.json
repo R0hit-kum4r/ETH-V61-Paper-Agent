@@ -1,0 +1,38 @@
+{
+  "mode": "AUTONOMOUS_PAPER",
+  "live_execution": false,
+  "active_strategy": "v61-baseline",
+  "previous_strategy": null,
+  "deployed_at": null,
+  "promoted_after_trade_id": null,
+  "previous_parameters": null,
+  "parameters": {
+    "rr": 3.0,
+    "max_zone_age_hours": 24.0,
+    "allowed_sides": ["BUY", "SELL"],
+    "fvg_min_atr": 0.10,
+    "displacement_atr": 1.20,
+    "ob_lookback": 6,
+    "sl_buffer_atr": 0.10
+  },
+  "immutable_risk_controls": {
+    "max_trades_per_day": 2,
+    "max_daily_loss_r": 2.0,
+    "paper_only": true
+  },
+  "promotion_gates": {
+    "enabled": true,
+    "minimum_total_closed_trades": 200,
+    "minimum_train_trades": 100,
+    "minimum_test_trades": 50,
+    "minimum_test_expectancy_improvement_r": 0.05,
+    "minimum_test_profit_factor": 1.10,
+    "maximum_drawdown_worsening_r": 2.0,
+    "minimum_candidate_train_trades": 40
+  },
+  "rollback_gates": {
+    "minimum_new_closed_trades": 50,
+    "maximum_expectancy_r": -0.20,
+    "maximum_profit_factor": 0.80
+  }
+}
