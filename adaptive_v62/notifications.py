@@ -130,7 +130,7 @@ def notify_trade(trade, candles):
         msg.set_content(caption)
         msg.add_attachment(image_path.read_bytes(), maintype="image", subtype="png",
                            filename=f"ETH_trade_{trade['trade_id']}_chart.png")
-        port = int(os.getenv("SMTP_PORT", "587"))
+        port = int(os.getenv("SMTP_PORT") or "587")
         with smtplib.SMTP(smtp_host, port, timeout=30) as server:
             server.starttls(); server.login(smtp_user, smtp_password); server.send_message(msg)
     image_path.unlink(missing_ok=True)
