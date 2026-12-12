@@ -84,9 +84,9 @@ def send_test_message():
     result = _telegram("sendMessage", token, {
         "chat_id": chat_id,
         "text": (
-            "✅ ETH V62 TELEGRAM TEST SUCCESSFUL\\n\\n"
-            "Your bot token and chat ID are working.\\n"
-            "This is a connectivity test only — no paper trade was opened and no real order was placed.\\n"
+            "✅ ETH V62 TELEGRAM TEST SUCCESSFUL\n\n"
+            "Your bot token and chat ID are working.\n"
+            "This is a connectivity test only — no paper trade was opened and no real order was placed.\n"
             "Weekend pause remains in effect."
         )
     })
