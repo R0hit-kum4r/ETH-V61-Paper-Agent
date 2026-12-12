@@ -7,8 +7,8 @@
   "promoted_after_trade_id": null,
   "previous_parameters": null,
   "parameters": {
-    "rr": 3.0,
-    "max_zone_age_hours": 24.0,
+    "rr": 3,
+    "max_zone_age_hours": 24,
     "allowed_sides": [
       "BUY",
       "SELL"
@@ -19,9 +19,11 @@
     "sl_buffer_atr": 0.1
   },
   "immutable_risk_controls": {
-    "max_trades_per_day": 2,
-    "max_daily_loss_r": 2.0,
-    "paper_only": true
+    "max_trades_per_day": 0,
+    "max_daily_loss_r": 2,
+    "paper_only": true,
+    "unlimited_paper_trade_collection": true,
+    "trade_limit_semantics": "0 means no fixed daily trade-count cap; daily loss guard remains active"
   },
   "promotion_gates": {
     "enabled": true,
@@ -30,7 +32,7 @@
     "minimum_test_trades": 50,
     "minimum_test_expectancy_improvement_r": 0.05,
     "minimum_test_profit_factor": 1.1,
-    "maximum_drawdown_worsening_r": 2.0,
+    "maximum_drawdown_worsening_r": 2,
     "minimum_candidate_train_trades": 40
   },
   "rollback_gates": {
