@@ -104,7 +104,7 @@ def _message(trade):
         f"TP: {float(trade['take_profit']):.2f} | RR: 1:3\n"
         f"Reason: {trade['reason']}\n"
         f"Mode: PAPER ONLY — no real order placed.\n\n"
-        "React to this exact setup using a button below. You can also reply to this message with your own note. Your reaction will be saved against this trade ID."
+        "React to this exact setup using a button below. You can also reply to this message with your own note. Your reaction will be acknowledged in this Telegram chat with this trade ID."
     )
 
 def notify_trade(trade, candles):
