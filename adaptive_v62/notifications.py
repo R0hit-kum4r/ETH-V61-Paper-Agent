@@ -82,7 +82,7 @@ def make_chart(candles, trade, path):
         ax.vlines(xi, c["low"], c["high"], linewidth=1)
         bottom = min(c["open"], c["close"])
         height = max(abs(c["close"] - c["open"]), 0.15)
-        ax.bar(xi, height, bottom=bottom, width=0.008, align="center")
+        ax.bar(xi, height, bottom=bottom, width=0.008, align="center", color=("#26a69a" if up else "#ef5350"))
     if "EMA20" in frame: ax.plot(x, frame["EMA20"], label="EMA20", linewidth=1)
     if "EMA50" in frame: ax.plot(x, frame["EMA50"], label="EMA50", linewidth=1)
     for val, label in [(trade["entry"], "PAPER ENTRY"), (trade["stop_loss"], "STOP LOSS"), (trade["take_profit"], "TAKE PROFIT")]:
