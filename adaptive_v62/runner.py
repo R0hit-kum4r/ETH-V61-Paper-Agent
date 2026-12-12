@@ -86,7 +86,7 @@ def main() -> None:
             try:
                 candles = v61.prepare_indicators(v61.get_live_candles())
                 cutoff = pd.Timestamp.now(tz="UTC").floor("15min")
-                candles = candles[candles["time"] < cutoff].sort_values("time").tail(80)
+                candle_cutoff = pd.Timestamp(trade["signal_time"])\n                candles = candles[candles["time"] <= candle_cutoff].sort_values("time").tail(80)
                 notify_trade(trade, candles)
             except Exception as exc:
                 print(f"Trade notification warning for #{trade['trade_id']}: {exc}")
