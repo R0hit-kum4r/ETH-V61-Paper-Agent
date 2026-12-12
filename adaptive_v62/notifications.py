@@ -1,6 +1,6 @@
 """Telegram/email notifications and trader reaction capture for V62 paper trades."""
 from __future__ import annotations
-import csv, json, os, smtplib
+import json, os, smtplib
 from email.message import EmailMessage
 from pathlib import Path
 from datetime import datetime, timezone
@@ -13,8 +13,6 @@ import matplotlib.dates as mdates
 ROOT = Path(__file__).resolve().parents[1]
 STATE_DIR = ROOT / "adaptive_v62"
 OFFSET_FILE = STATE_DIR / "telegram_feedback_offset.json"
-MAP_FILE = STATE_DIR / "telegram_message_map.json"
-FEEDBACK_FILE = STATE_DIR / "trader_feedback.csv"
 REACTIONS = [
     [{"text": "👍 Agree", "callback_data": "AGREE"},
      {"text": "👎 Disagree", "callback_data": "DISAGREE"}],
@@ -37,40 +35,44 @@ def _telegram(method, token, payload=None, files=None):
     return result["result"]
 
 def poll_feedback():
+    """Read button taps and replies; acknowledge them in Telegram without publishing notes to GitHub."""
     token = os.getenv("TELEGRAM_BOT_TOKEN")
     chat_id = os.getenv("TELEGRAM_CHAT_ID")
     if not token or not chat_id: return
     offset_state = _json(OFFSET_FILE, {"offset": 0})
-    message_map = _json(MAP_FILE, {})
     updates = _telegram("getUpdates", token, {
         "offset": int(offset_state.get("offset", 0)),
         "timeout": 0, "allowed_updates": json.dumps(["message", "callback_query"])
     })
     new_offset = int(offset_state.get("offset", 0))
-    rows = []
     for update in updates:
         new_offset = max(new_offset, int(update["update_id"]) + 1)
         if "callback_query" in update:
             cq = update["callback_query"]
-            msg_id = str(cq.get("message", {}).get("message_id", ""))
-            trade_id = message_map.get(msg_id)
+            msg = cq.get("message", {})
+            caption = str(msg.get("caption", ""))
+            match = __import__("re").search(r"TRADE #([0-9]+)", caption)
             reaction = str(cq.get("data", "")).upper()
-            if trade_id and cq.get("message", {}).get("chat", {}).get("id") == int(chat_id):
-                rows.append([trade_id, reaction, "", datetime.now(timezone.utc).isoformat()])
-                try: _telegram("answerCallbackQuery", token, {"callback_query_id": cq["id"], "text": "Reaction saved"})
-                except Exception: pass
+            if match and msg.get("chat", {}).get("id") == int(chat_id):
+                trade_id = match.group(1)
+                _telegram("answerCallbackQuery", token, {
+                    "callback_query_id": cq["id"], "text": f"{reaction} noted for trade #{trade_id}"
+                })
+                _telegram("sendMessage", token, {
+                    "chat_id": chat_id,
+                    "text": f"📝 Your reaction for ETH paper trade #{trade_id}: {reaction}. It remains in this Telegram chat."
+                })
         elif "message" in update:
             msg = update["message"]
-            reply_id = str(msg.get("reply_to_message", {}).get("message_id", ""))
-            trade_id = message_map.get(reply_id)
-            if trade_id and msg.get("chat", {}).get("id") == int(chat_id):
-                rows.append([trade_id, "NOTE", msg.get("text", ""), datetime.now(timezone.utc).isoformat()])
-    if rows:
-        exists = FEEDBACK_FILE.exists()
-        with FEEDBACK_FILE.open("a", newline="", encoding="utf-8") as f:
-            writer = csv.writer(f)
-            if not exists: writer.writerow(["trade_id", "reaction", "note", "recorded_at_utc"])
-            writer.writerows(rows)
+            reply = msg.get("reply_to_message", {})
+            caption = str(reply.get("caption", ""))
+            match = __import__("re").search(r"TRADE #([0-9]+)", caption)
+            if match and msg.get("chat", {}).get("id") == int(chat_id):
+                trade_id = match.group(1)
+                _telegram("sendMessage", token, {
+                    "chat_id": chat_id,
+                    "text": f"📝 Note received for ETH paper trade #{trade_id}. Your original reply is kept in this Telegram chat."
+                })
     OFFSET_FILE.write_text(json.dumps({"offset": new_offset}, indent=2) + "\n", encoding="utf-8")
 
 def make_chart(candles, trade, path):
@@ -116,10 +118,6 @@ def notify_trade(trade, candles):
                 "chat_id": chat_id, "caption": caption,
                 "reply_markup": json.dumps({"inline_keyboard": REACTIONS})
             }, files={"photo": photo})
-        msg_id = str(result["message_id"])
-        mapping = _json(MAP_FILE, {})
-        mapping[msg_id] = str(trade["trade_id"])
-        MAP_FILE.write_text(json.dumps(mapping, indent=2) + "\n", encoding="utf-8")
     smtp_host = os.getenv("SMTP_HOST")
     smtp_user = os.getenv("SMTP_USER")
     smtp_password = os.getenv("SMTP_PASSWORD")
