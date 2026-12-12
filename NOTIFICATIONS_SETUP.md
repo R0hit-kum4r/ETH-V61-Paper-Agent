@@ -6,8 +6,8 @@
 - Telegram receives a chart snapshot of the same ETH-USD 15-minute candles used for the signal, with EMA20/EMA50 and the paper entry, stop-loss and take-profit levels.
 - Email receives the same setup details and the chart as a PNG attachment.
 - Telegram reaction buttons record AGREE, DISAGREE, HESITATED or MISSED. You can also reply to the alert with a free-text note.
-- Reactions and notes are written to `adaptive_v62/trader_feedback.csv` and displayed in the dashboard's "Your reactions to trade setups" section.
-- Feedback is collected by the next scheduled 15-minute agent cycle.
+- Your reaction is acknowledged in the same Telegram chat and linked to the trade ID. Reply to the chart alert with a note to keep your observation beside that setup.
+- The feedback offset is stored only to prevent old Telegram updates from being processed repeatedly.
 
 ## Add GitHub Actions secrets
 
