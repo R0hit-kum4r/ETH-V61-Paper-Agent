@@ -31,7 +31,7 @@ def main() -> None:
     original_signal = v61.get_v61_live_signal
     allowed = set(params.get("allowed_sides", ["BUY", "SELL"]))
     max_age = float(params["max_zone_age_hours"])
-    max_trades = int(safety.get("max_trades_per_day", 2))
+    max_trades = int(safety.get("max_trades_per_day", 0))
     max_daily_loss = float(safety.get("max_daily_loss_r", 2.0))
 
     def guarded_signal():
@@ -47,7 +47,7 @@ def main() -> None:
             today = journal.loc[today_mask].copy()
             closed = today[today["status"].astype(str).str.upper().eq("CLOSED")]
             realized_r = pd.to_numeric(closed.get("R", pd.Series(dtype=float)), errors="coerce").fillna(0).sum()
-            if len(today) >= max_trades:
+            if max_trades > 0 and len(today) >= max_trades:
                 signal.update(action="HOLD", stop_loss=0.0, take_profit=0.0,
                               reason=f"Safety guard: {len(today)} trades already opened today (limit {max_trades}).")
                 return signal
@@ -68,7 +68,7 @@ def main() -> None:
     v61.get_v61_live_signal = guarded_signal
     before = set(pd.to_numeric(v61.journal.get("trade_id", pd.Series(dtype=float)), errors="coerce").dropna().astype(int))
     print(f"ADAPTIVE V62 | mode={cfg['mode']} | active={cfg['active_strategy']} "
-          f"| max_zone_age={max_age}h | sides={sorted(allowed)} | daily_limit={max_trades} "
+          f"| max_zone_age={max_age}h | sides={sorted(allowed)} | daily_limit={max_trades if max_trades > 0 else "UNLIMITED"} "
           f"| daily_loss_limit=-{max_daily_loss}R | live=OFF")
     v61.process_paper_cycle()
 
