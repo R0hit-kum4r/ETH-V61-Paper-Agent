@@ -75,6 +75,22 @@ def poll_feedback():
                 })
     OFFSET_FILE.write_text(json.dumps({"offset": new_offset}, indent=2) + "\n", encoding="utf-8")
 
+def send_test_message():
+    """Send a clearly labelled Telegram connectivity test; does not create a trade."""
+    token = os.getenv("TELEGRAM_BOT_TOKEN")
+    chat_id = os.getenv("TELEGRAM_CHAT_ID")
+    if not token or not chat_id:
+        raise RuntimeError("Missing TELEGRAM_BOT_TOKEN or TELEGRAM_CHAT_ID repository secret.")
+    result = _telegram("sendMessage", token, {
+        "chat_id": chat_id,
+        "text": (
+            "✅ ETH V62 TELEGRAM TEST SUCCESSFUL\\n\\n"
+            "Your bot token and chat ID are working.\\n"
+            "This is a connectivity test only — no paper trade was opened and no real order was placed.\\n"
+            "Weekend pause remains in effect."
+        )
+    })
+    print(f"Telegram test message delivered. message_id={result.get('message_id')}")
 def make_chart(candles, trade, path):
     frame = candles.tail(80).copy()
     fig, ax = plt.subplots(figsize=(12, 6))
