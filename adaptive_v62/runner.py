@@ -18,6 +18,13 @@ def main() -> None:
         raise RuntimeError("Safety stop: v62 is paper-only; live execution must remain disabled.")
     params = cfg["parameters"]
     import v61_cloud_agent as v61
+    from adaptive_v62.notifications import notify_trade, poll_feedback
+
+    # Collect reactions to earlier Telegram alerts on every 15-minute cycle.
+    try:
+        poll_feedback()
+    except Exception as exc:
+        print(f"Telegram feedback polling warning: {exc}")
 
     v61.RR = 3.0
     v61.MAX_ZONE_AGE_HOURS = float(params["max_zone_age_hours"])
@@ -32,7 +39,6 @@ def main() -> None:
         side = signal.get("action")
         if side not in {"BUY", "SELL"}:
             return signal
-        # Daily guard uses India local calendar day, matching the user's trading journal.
         now_ist = pd.Timestamp.now(tz="Asia/Kolkata")
         journal = getattr(v61, "journal", pd.DataFrame())
         if not journal.empty and "entry_time" in journal.columns:
@@ -60,10 +66,30 @@ def main() -> None:
         return signal
 
     v61.get_v61_live_signal = guarded_signal
+    before = set(pd.to_numeric(v61.journal.get("trade_id", pd.Series(dtype=float)), errors="coerce").dropna().astype(int))
     print(f"ADAPTIVE V62 | mode={cfg['mode']} | active={cfg['active_strategy']} "
           f"| max_zone_age={max_age}h | sides={sorted(allowed)} | daily_limit={max_trades} "
           f"| daily_loss_limit=-{max_daily_loss}R | live=OFF")
     v61.process_paper_cycle()
+
+    after = v61.journal.copy()
+    if not after.empty:
+        after["trade_id_num"] = pd.to_numeric(after["trade_id"], errors="coerce")
+        new_open = after[
+            after["trade_id_num"].notna()
+            & ~after["trade_id_num"].astype(int).isin(before)
+            & after["status"].astype(str).str.upper().eq("OPEN")
+        ]
+        for _, row in new_open.iterrows():
+            trade = row.to_dict()
+            trade["trade_id"] = int(trade["trade_id_num"])
+            try:
+                candles = v61.prepare_indicators(v61.get_live_candles())
+                cutoff = pd.Timestamp.now(tz="UTC").floor("15min")
+                candles = candles[candles["time"] < cutoff].sort_values("time").tail(80)
+                notify_trade(trade, candles)
+            except Exception as exc:
+                print(f"Trade notification warning for #{trade['trade_id']}: {exc}")
 
 
 if __name__ == "__main__":
