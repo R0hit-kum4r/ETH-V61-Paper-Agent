@@ -33,16 +33,25 @@ jobs:
         run: |
           python -m compileall -q adaptive_v62 v61_cloud_agent.py
           python tests/test_config_safety.py
-      - name: Run adaptive v62 paper cycle
+      - name: Run adaptive v62 paper cycle with alerts
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          SMTP_HOST: ${{ secrets.SMTP_HOST }}
+          SMTP_PORT: ${{ secrets.SMTP_PORT }}
+          SMTP_USER: ${{ secrets.SMTP_USER }}
+          SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
+          EMAIL_FROM: ${{ secrets.EMAIL_FROM }}
+          EMAIL_TO: ${{ secrets.EMAIL_TO }}
         run: python -m adaptive_v62.runner
-      - name: Commit paper journal
+      - name: Commit paper journal and trader feedback
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add v61_paper_journal.csv
+          git add v61_paper_journal.csv adaptive_v62/telegram_feedback_offset.json adaptive_v62/telegram_message_map.json adaptive_v62/trader_feedback.csv
           if git diff --cached --quiet; then
-            echo "No journal changes."
+            echo "No journal or feedback changes."
           else
-            git commit -m "Update adaptive v62 paper journal"
+            git commit -m "Update paper journal and trader feedback"
             git push origin HEAD:main
           fi
