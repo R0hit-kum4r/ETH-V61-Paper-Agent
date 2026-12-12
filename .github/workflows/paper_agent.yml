@@ -2,6 +2,12 @@ name: ETH Adaptive V62 Paper Agent
 
 on:
   workflow_dispatch:
+    inputs:
+      telegram_test:
+        description: "Send a Telegram connectivity test only (no trading cycle)"
+        required: true
+        type: boolean
+        default: false
   schedule:
     - cron: "*/15 * * * *"
 
@@ -33,7 +39,14 @@ jobs:
         run: |
           python -m compileall -q adaptive_v62 v61_cloud_agent.py
           python tests/test_config_safety.py
+      - name: Send Telegram connectivity test only
+        if: ${{ inputs.telegram_test == true }}
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: python -c "from adaptive_v62.notifications import send_test_message; send_test_message()"
       - name: Run adaptive v62 paper cycle with alerts
+        if: ${{ inputs.telegram_test != true }}
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
