@@ -60,7 +60,7 @@ Before trusting any adaptive edge, extend the journal with point-in-time candle 
 
 The workflows are configured for the `adaptive-v62` branch. GitHub scheduled workflows run from the repository's default branch, so merge this branch into `main` before relying on cron schedules. The 15-minute paper runner and daily learning job commit their CSV/state/report outputs back to `adaptive-v62`.
 
-Set repository Actions permissions to **Read and write** so the workflows can commit. No exchange secrets are required. Optional Telegram notifications are not configured in this first build.
+Set repository Actions permissions to **Read and write** so the workflows can commit. No exchange secrets are required. Optional Telegram trade alerts and Gmail SMTP email alerts are supported by the 15-minute paper workflow. Configure the repository Actions secrets listed in `NOTIFICATIONS_SETUP.md`. Alerts include an ETH-USD 15-minute chart snapshot with entry, stop-loss and take-profit levels; Telegram reactions stay in the Telegram chat and are not written to this public repository.
 
 ## What this version does not do
 
