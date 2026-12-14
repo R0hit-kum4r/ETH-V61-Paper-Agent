@@ -1,0 +1,64 @@
+name: ETH V61 Historical Paper Backtest
+
+on:
+  workflow_dispatch:
+    inputs:
+      start_date:
+        description: "Start date (UTC)"
+        required: true
+        default: "2024-02-19"
+        type: string
+      end_date:
+        description: "End date (UTC, inclusive)"
+        required: true
+        default: "2026-02-19"
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: eth-v61-historical-backtest
+  cancel-in-progress: false
+
+jobs:
+  historical-backtest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v6
+        with:
+          ref: main
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install dependencies
+        run: python -m pip install -r requirements.txt
+      - name: Compile and verify paper-only safety
+        run: |
+          python -m compileall -q adaptive_v62 v61_cloud_agent.py backtest_v61.py
+          python tests/test_config_safety.py
+          python - <<'PY'
+          import json
+          c=json.load(open("adaptive_v62/config.json"))
+          assert c["live_execution"] is False
+          assert c["immutable_risk_controls"]["paper_only"] is True
+          print("Safety verified: historical paper simulation only.")
+          PY
+      - name: Run historical ETH-USD backtest
+        run: |
+          END_EXCLUSIVE=$(python -c "from datetime import date,timedelta; import os; d=date.fromisoformat(os.environ['END_DATE']); print(d+timedelta(days=1))")
+          python backtest_v61.py --start "$START_DATE" --end "$END_EXCLUSIVE"
+        env:
+          START_DATE: ${{ inputs.start_date }}
+          END_DATE: ${{ inputs.end_date }}
+      - name: Upload backtest report and trades
+        uses: actions/upload-artifact@v4
+        with:
+          name: eth-v61-backtest-${{ inputs.start_date }}-to-${{ inputs.end_date }}
+          path: backtest_results/
+          if-no-files-found: error
+          retention-days: 90
