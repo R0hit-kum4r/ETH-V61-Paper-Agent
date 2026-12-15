@@ -1,5 +1,5 @@
 {
-  "last_run": "2026-12-14T14:44:32.462791+00:00",
+  "last_run": "2026-12-15T19:46:03.193993+00:00",
   "last_decision": "COLLECTING_DATA",
   "promotion_count": 0,
   "last_reason": "Need >= 200 closed trades, >= 100 train and >= 50 holdout trades. No automatic promotion on the current small sample.",

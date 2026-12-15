@@ -1,6 +1,6 @@
 # ETH Adaptive Agent - Daily Learning Report
 
-- Run time (UTC): 2026-12-14T14:44:32.462791+00:00
+- Run time (UTC): 2026-12-15T19:46:03.193993+00:00
 - Decision: **COLLECTING_DATA**
 - Reason: Need >= 200 closed trades, >= 100 train and >= 50 holdout trades. No automatic promotion on the current small sample.
 - Active strategy: v61-baseline
