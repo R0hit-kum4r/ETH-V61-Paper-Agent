@@ -1,6 +1,6 @@
 # ETH Adaptive Agent - Daily Learning Report
 
-- Run time (UTC): 2026-12-15T19:46:03.193993+00:00
+- Run time (UTC): 2026-12-16T11:53:17.182745+00:00
 - Decision: **COLLECTING_DATA**
 - Reason: Need >= 200 closed trades, >= 100 train and >= 50 holdout trades. No automatic promotion on the current small sample.
 - Active strategy: v61-baseline
@@ -8,11 +8,11 @@
 
 ## Journal baseline
 
-- Closed trades: 114
-- Win rate: 21.93%
-- Net R: -14.0
-- Expectancy: -0.1228R/trade
-- Profit factor: 0.8427
+- Closed trades: 116
+- Win rate: 21.55%
+- Net R: -16.0
+- Expectancy: -0.1379R/trade
+- Profit factor: 0.8242
 - Max drawdown: 26.0R
 
 ## Learning limits
@@ -24,12 +24,12 @@
 
 ## Best research candidate
 
-- Max zone age: 12.0h
+- Max zone age: 8.0h
 - Allowed sides: BUY, SELL
-- Train metrics: {"trades": 55, "wins": 15, "losses": 40, "win_rate": 27.27, "net_r": 5.0, "expectancy_r": 0.0909, "profit_factor": 1.125, "max_drawdown_r": 10.0}
-- Holdout metrics: {"trades": 27, "wins": 5, "losses": 22, "win_rate": 18.52, "net_r": -7.0, "expectancy_r": -0.2593, "profit_factor": 0.6818, "max_drawdown_r": 12.0}
+- Train metrics: {"trades": 41, "wins": 12, "losses": 29, "win_rate": 29.27, "net_r": 7.0, "expectancy_r": 0.1707, "profit_factor": 1.2414, "max_drawdown_r": 6.0}
+- Holdout metrics: {"trades": 22, "wins": 4, "losses": 18, "win_rate": 18.18, "net_r": -6.0, "expectancy_r": -0.2727, "profit_factor": 0.6667, "max_drawdown_r": 12.0}
 
 ## Baseline by side
 
-- BUY: {"trades": 63, "wins": 12, "losses": 51, "win_rate": 19.05, "net_r": -15.0, "expectancy_r": -0.2381, "profit_factor": 0.7059, "max_drawdown_r": 24.0}
+- BUY: {"trades": 65, "wins": 12, "losses": 53, "win_rate": 18.46, "net_r": -17.0, "expectancy_r": -0.2615, "profit_factor": 0.6792, "max_drawdown_r": 26.0}
 - SELL: {"trades": 51, "wins": 13, "losses": 38, "win_rate": 25.49, "net_r": 1.0, "expectancy_r": 0.0196, "profit_factor": 1.0263, "max_drawdown_r": 16.0}
