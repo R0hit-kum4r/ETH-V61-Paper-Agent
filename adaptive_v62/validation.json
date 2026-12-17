@@ -1,0 +1,39 @@
+{
+  "status": "RUNNING",
+  "started_at": "2026-12-17 03:49:56.431072+00:00",
+  "last_candle": null,
+  "gap_count": 0,
+  "cost_bps_round_trip": 10.0,
+  "baseline": {
+    "params": {
+      "rr": 3,
+      "max_zone_age_hours": 24,
+      "allowed_sides": [
+        "BUY",
+        "SELL"
+      ],
+      "fvg_min_atr": 0.1,
+      "displacement_atr": 1.2,
+      "ob_lookback": 6,
+      "sl_buffer_atr": 0.1
+    },
+    "open": null,
+    "closed": []
+  },
+  "candidate": {
+    "params": {
+      "rr": 3,
+      "max_zone_age_hours": 8.0,
+      "allowed_sides": [
+        "BUY",
+        "SELL"
+      ],
+      "fvg_min_atr": 0.1,
+      "displacement_atr": 1.2,
+      "ob_lookback": 6,
+      "sl_buffer_atr": 0.1
+    },
+    "open": null,
+    "closed": []
+  }
+}

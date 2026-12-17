@@ -1,8 +1,8 @@
 {
-  "last_run": "2026-12-16T11:53:17.182745+00:00",
-  "last_decision": "COLLECTING_DATA",
+  "last_run": "2026-12-17T03:49:56.431820+00:00",
+  "last_decision": "FORWARD_VALIDATING",
   "promotion_count": 0,
-  "last_reason": "Need >= 200 closed trades, >= 100 train and >= 50 holdout trades. No automatic promotion on the current small sample.",
+  "last_reason": "Candidate frozen for unseen candle-by-candle A/B paper validation; original strategy unchanged.",
   "baseline_metrics": {
     "trades": 116,
     "wins": 25,
@@ -42,5 +42,29 @@
       "max_drawdown_r": 12.0
     }
   },
-  "candidate_count": 4
+  "candidate_count": 4,
+  "forward_validation": {
+    "baseline": {
+      "trades": 0,
+      "wins": 0,
+      "losses": 0,
+      "win_rate": 0.0,
+      "net_r": 0.0,
+      "expectancy_r": 0.0,
+      "profit_factor": 0.0,
+      "max_drawdown_r": 0.0
+    },
+    "candidate": {
+      "trades": 0,
+      "wins": 0,
+      "losses": 0,
+      "win_rate": 0.0,
+      "net_r": 0.0,
+      "expectancy_r": 0.0,
+      "profit_factor": 0.0,
+      "max_drawdown_r": 0.0
+    },
+    "started_at": "2026-12-17 03:49:56.431072+00:00",
+    "cost_bps_round_trip": 10.0
+  }
 }
