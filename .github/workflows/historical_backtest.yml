@@ -1,6 +1,11 @@
 name: ETH V61 Historical Paper Backtest
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/historical_backtest.yml"
+      - "backtest_v61.py"
   workflow_dispatch:
     inputs:
       start_date:
@@ -53,12 +58,12 @@ jobs:
           END_EXCLUSIVE=$(python -c "from datetime import date,timedelta; import os; d=date.fromisoformat(os.environ['END_DATE']); print(d+timedelta(days=1))")
           python backtest_v61.py --start "$START_DATE" --end "$END_EXCLUSIVE" --compare-candidate
         env:
-          START_DATE: ${{ inputs.start_date }}
-          END_DATE: ${{ inputs.end_date }}
+          START_DATE: ${{ inputs.start_date || '2024-02-19' }}
+          END_DATE: ${{ inputs.end_date || '2026-02-19' }}
       - name: Upload backtest report and trades
         uses: actions/upload-artifact@v4
         with:
-          name: eth-v61-backtest-${{ inputs.start_date }}-to-${{ inputs.end_date }}
+          name: eth-v61-backtest-${{ inputs.start_date || '2024-02-19' }}-to-${{ inputs.end_date || '2026-02-19' }}
           path: backtest_results/
           if-no-files-found: error
           retention-days: 90
