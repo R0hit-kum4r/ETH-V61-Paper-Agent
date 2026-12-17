@@ -1,8 +1,8 @@
 # ETH Adaptive Agent - Daily Learning Report
 
-- Run time (UTC): 2026-12-17T03:49:56.431820+00:00
+- Run time (UTC): 2026-12-17T06:24:11.134831+00:00
 - Decision: **FORWARD_VALIDATING**
-- Reason: Candidate frozen for unseen candle-by-candle A/B paper validation; original strategy unchanged.
+- Reason: Prospective closed trades: baseline 0, candidate 0. Need at least 50 each, 30 days and 200 journal trades; no promotion yet.
 - Active strategy: v61-baseline
 - Execution mode: **PAPER ONLY**
 
