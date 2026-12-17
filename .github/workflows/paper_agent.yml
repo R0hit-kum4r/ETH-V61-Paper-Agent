@@ -1,6 +1,13 @@
 name: ETH Adaptive V62 Paper Agent
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/paper_agent.yml"
+      - "adaptive_v62/*.py"
+      - "tests/test_*.py"
+      - "requirements.txt"
   workflow_dispatch:
     inputs:
       telegram_test:
