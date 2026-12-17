@@ -33,6 +33,7 @@ jobs:
         run: |
           python -m compileall -q adaptive_v62 v61_cloud_agent.py
           python tests/test_config_safety.py
+          python -m unittest discover -s tests -p "test_*.py"
       - name: Run daily learner
         run: python -m adaptive_v62.learning
       - name: Commit learning state and report
@@ -40,6 +41,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add adaptive_v62/config.json adaptive_v62/state.json adaptive_v62/reports/
+          if [ -f adaptive_v62/validation.json ]; then git add adaptive_v62/validation.json; fi
           if git diff --cached --quiet; then
             echo "No learning-state changes."
           else

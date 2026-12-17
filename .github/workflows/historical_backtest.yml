@@ -51,7 +51,7 @@ jobs:
       - name: Run historical ETH-USD backtest
         run: |
           END_EXCLUSIVE=$(python -c "from datetime import date,timedelta; import os; d=date.fromisoformat(os.environ['END_DATE']); print(d+timedelta(days=1))")
-          python backtest_v61.py --start "$START_DATE" --end "$END_EXCLUSIVE"
+          python backtest_v61.py --start "$START_DATE" --end "$END_EXCLUSIVE" --compare-candidate
         env:
           START_DATE: ${{ inputs.start_date }}
           END_DATE: ${{ inputs.end_date }}

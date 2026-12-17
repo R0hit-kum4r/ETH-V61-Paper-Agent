@@ -31,7 +31,7 @@ def iso(ts: pd.Timestamp) -> str:
 
 def download_candles(start: pd.Timestamp, end: pd.Timestamp) -> pd.DataFrame:
     """Download [start, end) in Coinbase-safe chunks of at most 300 bars."""
-    warmup_start = start - pd.Timedelta(minutes=100 * 15)
+    warmup_start = start - pd.Timedelta(minutes=350 * 15)
     cursor = warmup_start
     rows: list[list[float]] = []
     session = requests.Session()
@@ -160,7 +160,7 @@ def signal_at(data: pd.DataFrame, i: int, zones: list[dict], params: dict) -> di
 
 
 def run_backtest(df: pd.DataFrame, start: pd.Timestamp, end: pd.Timestamp, params: dict) -> pd.DataFrame:
-    data = v61.prepare_indicators(df)
+    data = v61.prepare_indicators(df[df["time"] < end].sort_values("time").drop_duplicates("time").reset_index(drop=True))
     zones: list[dict] = []
     trades: list[dict] = []
     active: dict | None = None
@@ -168,6 +168,16 @@ def run_backtest(df: pd.DataFrame, start: pd.Timestamp, end: pd.Timestamp, param
     for i in range(51, len(data)):
         candle = data.iloc[i]
         candle_time = candle["time"]
+
+        # Zones created at i-1 are known before the current candle closes,
+        # matching V61's build_zones(data, i-1) behavior.
+        zone_idx = i - 1
+        if zone_idx >= 50:
+            z = make_zone(data, zone_idx)
+            if z is not None:
+                zones.append(z)
+
+        zones = [z for z in zones if candle_time - z["fvg_time"] <= pd.Timedelta(hours=24)]
 
         # First manage any open position using this candle, after entry candle.
         if active is not None and candle_time > active["signal_time"]:
@@ -188,16 +198,7 @@ def run_backtest(df: pd.DataFrame, start: pd.Timestamp, end: pd.Timestamp, param
                 active["exit_reason"] = "TAKE_PROFIT" if won else "STOP_LOSS"
                 trades.append(active)
                 active = None
-                # Do not open another trade on the same candle as an exit.
-                continue
-
-        # Zones created at i-1 are known before the current candle closes,
-        # matching V61's build_zones(data, i-1) behavior.
-        zone_idx = i - 1
-        if zone_idx >= 50:
-            z = make_zone(data, zone_idx)
-            if z is not None:
-                zones.append(z)
+                # Live V61 may open a new trade after a completed exit.
 
         if active is not None:
             continue
@@ -277,6 +278,7 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--start", default="2024-02-19")
     parser.add_argument("--end", default="2026-02-20", help="Exclusive UTC date; use 2026-02-20 to include Feb 19.")
+    parser.add_argument("--compare-candidate", action="store_true", help="Replay the current frozen candidate for historical stress testing only.")
     args = parser.parse_args()
     start = pd.Timestamp(args.start, tz="UTC")
     end = pd.Timestamp(args.end, tz="UTC")
@@ -296,12 +298,22 @@ def main() -> None:
     with open("adaptive_v62/config.json", encoding="utf-8") as f:
         config = json.load(f)
     params = {**config.get("parameters", {})}
-    # Explicit config values win; preserve the currently configured baseline.
+    # Always replay the original baseline (not the potentially promoted V62 configuration).
+    params.update(rr=3.0, max_zone_age_hours=24.0, allowed_sides=["BUY", "SELL"])
     trades = run_backtest(df, start, end, params)
     metrics = summarize(trades, start, end, len(df))
     trades.to_csv(OUT / "trades.csv", index=False)
     (OUT / "metrics.json").write_text(json.dumps(metrics, indent=2), encoding="utf-8")
 
+    comparison = None
+    validation_file = Path("adaptive_v62/validation.json")
+    if args.compare_candidate and validation_file.exists():
+        candidate = json.loads(validation_file.read_text())["candidate"]["params"]
+        candidate_trades = run_backtest(df, start, end, candidate)
+        candidate_trades.to_csv(OUT / "candidate_trades.csv", index=False)
+        comparison = summarize(candidate_trades, start, end, len(df))
+        comparison["parameters"] = candidate
+        (OUT / "candidate_metrics.json").write_text(json.dumps(comparison, indent=2), encoding="utf-8")
     lines = [
         "# ETH-USD V61 Historical Paper Backtest",
         "",
@@ -316,6 +328,11 @@ def main() -> None:
     ]
     for key in ["closed_trades", "open_at_end", "wins", "losses", "win_rate_pct", "profit_factor", "net_R", "expectancy_R_per_trade", "max_drawdown_R"]:
         lines.append(f"- {key}: {metrics[key]}")
+    if comparison:
+        lines += ["", "## Historical candidate stress test (research only)", "",
+                  f"- Parameters: {comparison['parameters']}",
+                  f"- Closed: {comparison['closed_trades']} | Gross net R: {comparison['net_R']} | PF: {comparison['profit_factor']}",
+                  "- This test uses earlier market data, not forward evidence. It cannot promote a strategy."]
     lines += [
         "",
         "## Assumptions and limitations",

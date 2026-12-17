@@ -1,7 +1,7 @@
-"""Run frozen v61 signal logic with adaptive paper-only filters and hard daily limits."""
+"""Paper-only cycle, feedback capture, and independent forward validation."""
 from __future__ import annotations
 import json
-import re
+import math
 import sys
 from pathlib import Path
 import pandas as pd
@@ -13,84 +13,115 @@ CONFIG_PATH = Path(__file__).with_name("config.json")
 
 def main() -> None:
     cfg = json.loads(CONFIG_PATH.read_text(encoding="utf-8"))
-    safety = cfg.get("immutable_risk_controls", {})
-    if cfg.get("live_execution") is not False or safety.get("paper_only") is not True:
-        raise RuntimeError("Safety stop: v62 is paper-only; live execution must remain disabled.")
+    safety = cfg["immutable_risk_controls"]
+    if cfg.get("live_execution") is not False or safety.get("paper_only") is not True or cfg["parameters"]["rr"] != 3:
+        raise RuntimeError("Safety stop: V62 is paper-only, fixed RR=3.")
     params = cfg["parameters"]
     import v61_cloud_agent as v61
     from adaptive_v62.notifications import notify_trade, poll_feedback
+    from adaptive_v62 import shadow
 
-    # Collect reactions to earlier Telegram alerts on every 15-minute cycle.
     try:
         poll_feedback()
     except Exception as exc:
-        print(f"Telegram feedback polling warning: {exc}")
+        print(f"Telegram feedback warning: {type(exc).__name__}")
 
+    # Freeze one completed snapshot for both the signal and outcome calculation.
+    candles = v61.get_live_candles()
+    cutoff = pd.Timestamp.now(tz="UTC").floor("15min")
+    candles = candles[candles["time"] < cutoff].sort_values("time").drop_duplicates("time").reset_index(drop=True)
+    if len(candles) < 100 or candles.iloc[-1]["time"] != cutoff - pd.Timedelta(minutes=15):
+        print("Data stale/incomplete: no new paper trade.")
+        return
+    if not candles["time"].diff().dropna().eq(pd.Timedelta(minutes=15)).all():
+        print("Data gap: no paper trade or outcome inferred.")
+        return
     v61.RR = 3.0
-    v61.MAX_ZONE_AGE_HOURS = float(params["max_zone_age_hours"])
     original_signal = v61.get_v61_live_signal
-    allowed = set(params.get("allowed_sides", ["BUY", "SELL"]))
-    max_age = float(params["max_zone_age_hours"])
+    max_daily_loss = float(safety["max_daily_loss_r"])
     max_trades = int(safety.get("max_trades_per_day", 0))
-    max_daily_loss = float(safety.get("max_daily_loss_r", 2.0))
+
+    def signal_for_window(window, p):
+        previous = v61.get_live_candles
+        previous_age = v61.MAX_ZONE_AGE_HOURS
+        try:
+            v61.get_live_candles = lambda: window.copy()
+            v61.MAX_ZONE_AGE_HOURS = float(p["max_zone_age_hours"])
+            signal = original_signal()
+            side = signal.get("action")
+            if side in {"BUY", "SELL"}:
+                if side not in p["allowed_sides"]:
+                    signal.update(action="HOLD", stop_loss=0.0, take_profit=0.0,
+                                  reason="Adaptive side filter")
+                else:
+                    entry, sl, tp = (float(signal[k]) for k in ("entry", "stop_loss", "take_profit"))
+                    if not all(math.isfinite(x) for x in (entry, sl, tp)) or not ((sl < entry < tp) if side == "BUY" else (tp < entry < sl)):
+                        signal.update(action="HOLD", stop_loss=0.0, take_profit=0.0,
+                                      reason="Invalid rounded risk levels")
+            return signal
+        finally:
+            v61.get_live_candles = previous
+            v61.MAX_ZONE_AGE_HOURS = previous_age
+
+    v61.get_live_candles = lambda: candles.copy()
 
     def guarded_signal():
-        signal = original_signal()
-        side = signal.get("action")
-        if side not in {"BUY", "SELL"}:
+        signal = signal_for_window(candles, params)
+        if signal["action"] not in {"BUY", "SELL"}:
             return signal
-        now_ist = pd.Timestamp.now(tz="Asia/Kolkata")
-        journal = getattr(v61, "journal", pd.DataFrame())
-        if not journal.empty and "entry_time" in journal.columns:
-            entries = pd.to_datetime(journal["entry_time"], utc=True, errors="coerce")
-            today_mask = entries.dt.tz_convert("Asia/Kolkata").dt.date == now_ist.date()
-            today = journal.loc[today_mask].copy()
-            closed = today[today["status"].astype(str).str.upper().eq("CLOSED")]
-            realized_r = pd.to_numeric(closed.get("R", pd.Series(dtype=float)), errors="coerce").fillna(0).sum()
-            if max_trades > 0 and len(today) >= max_trades:
-                signal.update(action="HOLD", stop_loss=0.0, take_profit=0.0,
-                              reason=f"Safety guard: {len(today)} trades already opened today (limit {max_trades}).")
-                return signal
-            if realized_r <= -max_daily_loss:
-                signal.update(action="HOLD", stop_loss=0.0, take_profit=0.0,
-                              reason=f"Safety guard: daily realized loss {realized_r:.2f}R reached -{max_daily_loss:.2f}R limit.")
-                return signal
-        if side not in allowed:
+        today = pd.Timestamp.now(tz="Asia/Kolkata").date()
+        journal = v61.journal
+        entries = pd.to_datetime(journal["entry_time"], utc=True, errors="coerce")
+        exits = pd.to_datetime(journal["exit_time"], utc=True, errors="coerce")
+        opened_today = entries.dt.tz_convert("Asia/Kolkata").dt.date == today
+        closed_today = (exits.dt.tz_convert("Asia/Kolkata").dt.date == today) & journal["status"].eq("CLOSED")
+        realized = pd.to_numeric(journal.loc[closed_today, "R"], errors="coerce").sum()
+        if (max_trades > 0 and int(opened_today.sum()) >= max_trades) or realized <= -max_daily_loss:
             signal.update(action="HOLD", stop_loss=0.0, take_profit=0.0,
-                          reason=f"Adaptive filter: {side} side disabled by validated paper config.")
-            return signal
-        match = re.search(r"zone age ([0-9.]+)h", str(signal.get("reason", "")))
-        if match and float(match.group(1)) > max_age:
-            signal.update(action="HOLD", stop_loss=0.0, take_profit=0.0,
-                          reason=f"Adaptive filter: zone age {match.group(1)}h exceeds {max_age}h.")
+                          reason=f"Paper safety guard: daily realized R={realized:.2f}")
         return signal
 
-    v61.get_v61_live_signal = guarded_signal
-    before = set(pd.to_numeric(v61.journal.get("trade_id", pd.Series(dtype=float)), errors="coerce").dropna().astype(int))
-    print(f"ADAPTIVE V62 | mode={cfg['mode']} | active={cfg['active_strategy']} "
-          f"| max_zone_age={max_age}h | sides={sorted(allowed)} | daily_limit={max_trades if max_trades > 0 else "UNLIMITED"} "
-          f"| daily_loss_limit=-{max_daily_loss}R | live=OFF")
-    v61.process_paper_cycle()
+    observed_signal = {}
+    def record_signal():
+        sig = guarded_signal()
+        observed_signal.update(sig)
+        return sig
 
-    after = v61.journal.copy()
-    if not after.empty:
-        after["trade_id_num"] = pd.to_numeric(after["trade_id"], errors="coerce")
-        new_open = after[
-            after["trade_id_num"].notna()
-            & ~after["trade_id_num"].astype(int).isin(before)
-            & after["status"].astype(str).str.upper().eq("OPEN")
-        ]
-        for _, row in new_open.iterrows():
-            trade = row.to_dict()
-            trade["trade_id"] = int(trade["trade_id_num"])
-            try:
-                candles = v61.prepare_indicators(v61.get_live_candles())
-                cutoff = pd.Timestamp.now(tz="UTC").floor("15min")
-                candle_cutoff = pd.Timestamp(trade["signal_time"])
-                candles = candles[candles["time"] <= candle_cutoff].sort_values("time").tail(80)
-                notify_trade(trade, candles)
-            except Exception as exc:
-                print(f"Trade notification warning for #{trade['trade_id']}: {exc}")
+    v61.get_v61_live_signal = record_signal
+    before = set(pd.to_numeric(v61.journal["trade_id"], errors="coerce").dropna().astype(int))
+    open_rows = v61.journal[v61.journal["status"].eq("OPEN")]
+    if not open_rows.empty and pd.to_datetime(open_rows["entry_time"], utc=True).min() < candles.iloc[0]["time"] - pd.Timedelta(minutes=15):
+        print("Open position predates candle coverage; manual review required, no fabricated outcome.")
+    else:
+        v61.process_paper_cycle()
+
+    current = pd.to_numeric(v61.journal["trade_id"], errors="coerce")
+    from adaptive_v62.observations import record_observation
+    record_observation(candles, observed_signal, cfg["active_strategy"], v61.journal, before)
+    for _, row in v61.journal[current.notna() & ~current.isin(before) & v61.journal["status"].eq("OPEN")].iterrows():
+        trade = row.to_dict()
+        trade["trade_id"] = int(trade["trade_id"])
+        try:
+            notify_trade(trade, v61.prepare_indicators(candles))
+        except Exception as exc:
+            print(f"Trade notification warning for #{trade['trade_id']}: {type(exc).__name__}")
+
+    validation = shadow.load()
+    if validation is None:
+        from adaptive_v62.learning import main as learn
+        learn()
+        validation = shadow.load()
+    if validation and validation["status"] == "RUNNING":
+        shadow.advance(validation, candles, signal_for_window, max_daily_loss)
+        shadow.save(validation)
+
+    # Existing 15-minute workflow already has Telegram secrets; no extra secret
+    # required for a once-per-IST-day report, even if the learning job is delayed.
+    from adaptive_v62.daily_report import maybe_send_report
+    try:
+        maybe_send_report(v61.journal)
+    except Exception as exc:
+        print(f"Daily report warning: {type(exc).__name__}")
 
 
 if __name__ == "__main__":

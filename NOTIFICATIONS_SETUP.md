@@ -6,8 +6,8 @@
 - Telegram receives a chart snapshot of the same ETH-USD 15-minute candles used for the signal, with EMA20/EMA50 and the paper entry, stop-loss and take-profit levels.
 - Email receives the same setup details and the chart as a PNG attachment.
 - Telegram reaction buttons record AGREE, DISAGREE, HESITATED or MISSED. You can also reply to the alert with a free-text note.
-- Your reaction is acknowledged in the same Telegram chat and linked to the trade ID. Reply to the chart alert with a note to keep your observation beside that setup.
-- The feedback offset is stored only to prevent old Telegram updates from being processed repeatedly.
+- Your button reaction is encrypted at rest and linked to the trade ID; the latest reaction wins. Free-text replies remain in Telegram and are not collected.
+- The feedback offset prevents repeat processing. The encrypted feedback file contains no plaintext chat IDs, usernames, or free-text notes. Feedback counts and outcome comparisons are sent privately in the daily report. Previously acknowledged reactions cannot be recovered after Telegram updates have expired.
 
 ## Add GitHub Actions secrets
 
@@ -21,7 +21,7 @@ Open repository **Settings → Secrets and variables → Actions → New reposit
    - `TELEGRAM_BOT_TOKEN`: token from BotFather.
    - `TELEGRAM_CHAT_ID`: your personal Telegram chat ID (numeric; for a private chat it is usually a positive number).
 
-Never commit the bot token to the repository or paste it into a public issue.
+Never commit the bot token to the repository or paste it into a public issue. Optional `FEEDBACK_ENCRYPTION_KEY`: a long random secret used to encrypt categorical feedback. If unset, the bot token derives the encryption key. Do not change the chosen key without migrating encrypted data; rotating the bot token otherwise makes previously saved feedback unreadable.
 
 ### Email (optional, Gmail example)
 

@@ -39,6 +39,7 @@ jobs:
         run: |
           python -m compileall -q adaptive_v62 v61_cloud_agent.py
           python tests/test_config_safety.py
+          python -m unittest discover -s tests -p "test_*.py"
       - name: Send Telegram connectivity test only
         if: ${{ inputs.telegram_test == true }}
         env:
@@ -50,6 +51,7 @@ jobs:
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          FEEDBACK_ENCRYPTION_KEY: ${{ secrets.FEEDBACK_ENCRYPTION_KEY }}
           SMTP_HOST: ${{ secrets.SMTP_HOST }}
           SMTP_PORT: ${{ secrets.SMTP_PORT }}
           SMTP_USER: ${{ secrets.SMTP_USER }}
@@ -61,7 +63,10 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add v61_paper_journal.csv adaptive_v62/
+          git add v61_paper_journal.csv adaptive_v62/config.json adaptive_v62/state.json adaptive_v62/reports/ adaptive_v62/telegram_feedback_offset.json
+          for file in validation.json feedback.enc observations.csv daily_report_sent.json; do
+            if [ -f "adaptive_v62/$file" ]; then git add "adaptive_v62/$file"; fi
+          done
           if git diff --cached --quiet; then
             echo "No journal or feedback changes."
           else

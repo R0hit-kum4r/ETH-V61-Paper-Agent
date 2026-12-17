@@ -1,10 +1,11 @@
 """Telegram/email notifications and trader reaction capture for V62 paper trades."""
 from __future__ import annotations
-import json, os, smtplib
+import json, os, smtplib, re
 from email.message import EmailMessage
 from pathlib import Path
 from datetime import datetime, timezone
 import requests
+from adaptive_v62.feedback import save_reaction, REACTIONS as VALID_REACTIONS
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
@@ -25,17 +26,22 @@ def _json(path, default):
     except (FileNotFoundError, json.JSONDecodeError): return default
 
 def _telegram(method, token, payload=None, files=None):
-    response = requests.post(
-        f"https://api.telegram.org/bot{token}/{method}",
-        data=payload or {}, files=files, timeout=35
-    )
-    response.raise_for_status()
+    try:
+        response = requests.post(
+            f"https://api.telegram.org/bot{token}/{method}",
+            data=payload or {}, files=files, timeout=35
+        )
+    except requests.RequestException:
+        raise RuntimeError(f"Telegram {method} transport failure") from None
+    # Never print the request URL (it embeds the bot token).
+    if response.status_code >= 400:
+        raise RuntimeError(f"Telegram {method} HTTP {response.status_code}")
     result = response.json()
-    if not result.get("ok"): raise RuntimeError(f"Telegram API error: {result}")
+    if not result.get("ok"): raise RuntimeError(f"Telegram {method} failed")
     return result["result"]
 
 def poll_feedback():
-    """Read button taps and replies; acknowledge them in Telegram without publishing notes to GitHub."""
+    """Persist validated button taps privately; leave free-text replies in Telegram."""
     token = os.getenv("TELEGRAM_BOT_TOKEN")
     chat_id = os.getenv("TELEGRAM_CHAT_ID")
     if not token or not chat_id: return
@@ -50,30 +56,36 @@ def poll_feedback():
         if "callback_query" in update:
             cq = update["callback_query"]
             msg = cq.get("message", {})
-            caption = str(msg.get("caption", ""))
-            match = __import__("re").search(r"TRADE #([0-9]+)", caption)
+            caption = str(msg.get("caption") or msg.get("text") or "")
+            match = re.search(r"ETH V62 PAPER TRADE #([0-9]+)", caption)
             reaction = str(cq.get("data", "")).upper()
-            if match and msg.get("chat", {}).get("id") == int(chat_id):
+            if match and msg.get("chat", {}).get("id") == int(chat_id) and reaction in VALID_REACTIONS:
                 trade_id = match.group(1)
-                _telegram("answerCallbackQuery", token, {
-                    "callback_query_id": cq["id"], "text": f"{reaction} noted for trade #{trade_id}"
-                })
+                save_reaction(trade_id, reaction)
+                try:
+                    _telegram("answerCallbackQuery", token, {
+                        "callback_query_id": cq["id"], "text": f"{reaction} saved for trade #{trade_id}"
+                    })
+                except Exception:
+                    # Callback queries can expire before a scheduled poll; storage is still valid.
+                    pass
                 _telegram("sendMessage", token, {
                     "chat_id": chat_id,
-                    "text": f"📝 Your reaction for ETH paper trade #{trade_id}: {reaction}. It remains in this Telegram chat."
+                    "text": f"📝 Reaction saved for ETH paper trade #{trade_id}: {reaction}."
                 })
         elif "message" in update:
             msg = update["message"]
             reply = msg.get("reply_to_message", {})
-            caption = str(reply.get("caption", ""))
-            match = __import__("re").search(r"TRADE #([0-9]+)", caption)
+            caption = str(reply.get("caption") or reply.get("text") or "")
+            match = re.search(r"ETH V62 PAPER TRADE #([0-9]+)", caption)
             if match and msg.get("chat", {}).get("id") == int(chat_id):
                 trade_id = match.group(1)
                 _telegram("sendMessage", token, {
                     "chat_id": chat_id,
                     "text": f"📝 Note received for ETH paper trade #{trade_id}. Your original reply is kept in this Telegram chat."
                 })
-    OFFSET_FILE.write_text(json.dumps({"offset": new_offset}, indent=2) + "\n", encoding="utf-8")
+    if new_offset != int(offset_state.get("offset", 0)):
+        OFFSET_FILE.write_text(json.dumps({"offset": new_offset}, indent=2) + "\n", encoding="utf-8")
 
 def send_test_message():
     """Send a clearly labelled Telegram connectivity test; does not create a trade."""
@@ -120,7 +132,7 @@ def _message(trade):
         f"TP: {float(trade['take_profit']):.2f} | RR: 1:3\n"
         f"Reason: {trade['reason']}\n"
         f"Mode: PAPER ONLY — no real order placed.\n\n"
-        "React to this exact setup using a button below. You can also reply to this message with your own note. Your reaction will be acknowledged in this Telegram chat with this trade ID."
+        "React to this exact setup using a button below. You can also reply to this message with your own note. Your button reaction is saved privately with this trade ID; free-text notes remain in Telegram."
     )
 
 def notify_trade(trade, candles):
