@@ -1,6 +1,6 @@
 # ETH Adaptive Agent - Daily Learning Report
 
-- Run time (UTC): 2026-12-17T06:24:11.134831+00:00
+- Run time (UTC): 2026-12-18T05:46:27.052696+00:00
 - Decision: **FORWARD_VALIDATING**
 - Reason: Prospective closed trades: baseline 0, candidate 0. Need at least 50 each, 30 days and 200 journal trades; no promotion yet.
 - Active strategy: v61-baseline
