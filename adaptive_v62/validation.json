@@ -1,7 +1,7 @@
 {
   "status": "RUNNING",
   "started_at": "2026-12-17 03:49:56.431072+00:00",
-  "last_candle": "2026-12-19 20:15:00+00:00",
+  "last_candle": "2026-12-19 20:30:00+00:00",
   "gap_count": 0,
   "cost_bps_round_trip": 10.0,
   "baseline": {
