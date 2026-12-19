@@ -226,3 +226,4 @@ signal_time,strategy,action,reason,trade_id,price,ema_gap_pct,atr_pct,zone_age_h
 2026-12-19 11:45:00+00:00,v61-baseline,HOLD,Weekend filter active.,,1562.43,0.8019098920787824,0.4012522618156129,,,06-12
 2026-12-19 12:00:00+00:00,v61-baseline,HOLD,Weekend filter active.,,1562.3,0.7595340716237048,0.4128985653020706,,,12-18
 2026-12-19 12:15:00+00:00,v61-baseline,HOLD,Weekend filter active.,,1560.79,0.7150790820283017,0.3427293687354271,,,12-18
+2026-12-19 12:30:00+00:00,v61-baseline,HOLD,Weekend filter active.,,1558.56,0.6660732934395702,0.3604976021822314,,,12-18
