@@ -441,3 +441,4 @@ signal_time,strategy,action,reason,trade_id,price,ema_gap_pct,atr_pct,zone_age_h
 2026-12-21 19:00:00+00:00,v61-baseline,HOLD,Market is sideways / tight range.,,1477.17,-0.624603258137371,0.41096923750917874,,,18-24
 2026-12-21 19:15:00+00:00,v61-baseline,HOLD,Market is sideways / tight range.,,1474.49,-0.621330254201159,0.40575772930689197,,,18-24
 2026-12-21 19:30:00+00:00,v61-baseline,HOLD,No valid V6.1 setup. Trend=BEARISH. Waiting for FVG/OB retest.,,1476.67,-0.6059988692606006,0.3954360631885095,,,18-24
+2026-12-21 19:45:00+00:00,v61-baseline,HOLD,Market is sideways / tight range.,,1477.03,-0.5896961746554327,0.3822342325961106,,,18-24
