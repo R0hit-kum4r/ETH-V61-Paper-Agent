@@ -393,3 +393,4 @@ signal_time,strategy,action,reason,trade_id,price,ema_gap_pct,atr_pct,zone_age_h
 2026-12-21 07:00:00+00:00,v61-baseline,HOLD,No valid V6.1 setup. Trend=BEARISH. Waiting for FVG/OB retest.,,1517.67,-0.5366880602422054,0.34601913271189083,,,06-12
 2026-12-21 07:15:00+00:00,v61-baseline,HOLD,No valid V6.1 setup. Trend=BEARISH. Waiting for FVG/OB retest.,,1519.49,-0.49382372415200765,0.34955337458150854,,,06-12
 2026-12-21 07:30:00+00:00,v61-baseline,HOLD,No valid V6.1 setup. Trend=BEARISH. Waiting for FVG/OB retest.,,1520.55,-0.4510544071531223,0.34992037655547464,,,06-12
+2026-12-21 07:45:00+00:00,v61-baseline,HOLD,No valid V6.1 setup. Trend=BEARISH. Waiting for FVG/OB retest.,,1522.81,-0.4035644907244884,0.33884726262632686,,,06-12
