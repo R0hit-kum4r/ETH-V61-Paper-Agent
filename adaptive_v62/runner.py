@@ -11,6 +11,30 @@ sys.path.insert(0, str(ROOT))
 CONFIG_PATH = Path(__file__).with_name("config.json")
 
 
+def completed_snapshot(candles, cutoff):
+    """Use only actual closed, contiguous candles ending at the latest close.
+
+    Coinbase can omit old intervals. A gap before a sufficiently long clean
+    tail must not stall new scans for days. Existing journal coverage checks
+    and shadow.advance still prevent inference across any unresolved gap.
+    """
+    step = pd.Timedelta(minutes=15)
+    frame = candles[candles["time"] < cutoff].sort_values("time").drop_duplicates("time").reset_index(drop=True)
+    if frame.empty or frame.iloc[-1]["time"] != cutoff - step:
+        print("Data stale/incomplete: no new paper trade.")
+        return None
+    # Split at the last discontinuity; never pad or forward-fill missing OHLC.
+    breaks = frame.index[frame["time"].diff().ne(step)]
+    start = int(breaks[-1])
+    tail = frame.iloc[start:].copy().reset_index(drop=True)
+    if len(tail) < 100:
+        print(f"Data gap: only {len(tail)} consecutive closed candles; need 100. No paper trade or outcome inferred.")
+        return None
+    if start:
+        print(f"Historical data gap: using {len(tail)} contiguous closed candles from {tail.iloc[0]['time']} to {tail.iloc[-1]['time']}; no synthetic candles.")
+    return tail
+
+
 def main() -> None:
     cfg = json.loads(CONFIG_PATH.read_text(encoding="utf-8"))
     safety = cfg["immutable_risk_controls"]
@@ -29,12 +53,8 @@ def main() -> None:
     # Freeze one completed snapshot for both the signal and outcome calculation.
     candles = v61.get_live_candles()
     cutoff = pd.Timestamp.now(tz="UTC").floor("15min")
-    candles = candles[candles["time"] < cutoff].sort_values("time").drop_duplicates("time").reset_index(drop=True)
-    if len(candles) < 100 or candles.iloc[-1]["time"] != cutoff - pd.Timedelta(minutes=15):
-        print("Data stale/incomplete: no new paper trade.")
-        return
-    if not candles["time"].diff().dropna().eq(pd.Timedelta(minutes=15)).all():
-        print("Data gap: no paper trade or outcome inferred.")
+    candles = completed_snapshot(candles, cutoff)
+    if candles is None:
         return
     v61.RR = 3.0
     original_signal = v61.get_v61_live_signal
