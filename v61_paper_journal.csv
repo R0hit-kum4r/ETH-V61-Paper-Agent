@@ -116,3 +116,4 @@ trade_id,signal_time,entry_time,exit_time,side,entry,stop_loss,take_profit,risk_
 115,2026-12-15 22:00:00+00:00,2026-12-15 22:00:00+00:00,2026-12-15 23:15:00+00:00,BUY,1399.37,1388.36,1432.41,0.7867826236091949,BULLISH trend + FVG/OB demand retest + bullish closed candle + zone age 3.8h,CLOSED,LOSS,-1.0
 116,2026-12-16 07:15:00+00:00,2026-12-16 07:15:00+00:00,2026-12-16 07:30:00+00:00,BUY,1391.72,1388.35,1401.83,0.2421464087603913,BULLISH trend + FVG/OB demand retest + bullish closed candle + zone age 13.0h,CLOSED,LOSS,-1.0
 117,2026-12-22 05:00:00+00:00,2026-12-22 05:00:00+00:00,2026-12-22 05:15:00+00:00,BUY,1491.11,1483.75,1513.2,0.4935920220506803,BULLISH trend + FVG/OB demand retest + bullish closed candle + zone age 2.5h,CLOSED,LOSS,-1.0
+118,2026-12-22 16:45:00+00:00,2026-12-22 16:45:00+00:00,,SELL,1468.34,1479.39,1435.19,0.7525504992031943,BEARISH trend + FVG/OB supply retest + bearish closed candle + zone age 0.5h,OPEN,OPEN,
