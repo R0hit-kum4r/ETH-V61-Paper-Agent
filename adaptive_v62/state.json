@@ -1,20 +1,20 @@
 {
-  "last_run": "2026-12-23T06:24:42.382470+00:00",
+  "last_run": "2026-12-24T06:34:47.855857+00:00",
   "last_decision": "FORWARD_VALIDATING",
   "promotion_count": 0,
-  "last_reason": "Prospective closed trades: baseline 3, candidate 2. Need at least 50 each, 30 days and 200 journal trades; no promotion yet.",
+  "last_reason": "Prospective closed trades: baseline 7, candidate 5. Need at least 50 each, 30 days and 200 journal trades; no promotion yet.",
   "baseline_metrics": {
-    "trades": 119,
-    "wins": 26,
-    "losses": 93,
-    "win_rate": 21.85,
+    "trades": 123,
+    "wins": 27,
+    "losses": 96,
+    "win_rate": 21.95,
     "net_r": -15.0,
-    "expectancy_r": -0.1261,
-    "profit_factor": 0.8387,
+    "expectancy_r": -0.122,
+    "profit_factor": 0.8438,
     "max_drawdown_r": 27.0
   },
-  "train_trades": 83,
-  "test_trades": 36,
+  "train_trades": 86,
+  "test_trades": 37,
   "best_research_candidate": {
     "max_zone_age_hours": 8.0,
     "allowed_sides": [
@@ -22,47 +22,47 @@
       "SELL"
     ],
     "train": {
-      "trades": 41,
+      "trades": 42,
       "wins": 12,
-      "losses": 29,
-      "win_rate": 29.27,
-      "net_r": 7.0,
-      "expectancy_r": 0.1707,
-      "profit_factor": 1.2414,
+      "losses": 30,
+      "win_rate": 28.57,
+      "net_r": 6.0,
+      "expectancy_r": 0.1429,
+      "profit_factor": 1.2,
       "max_drawdown_r": 6.0
     },
     "test": {
-      "trades": 24,
-      "wins": 4,
-      "losses": 20,
-      "win_rate": 16.67,
-      "net_r": -8.0,
-      "expectancy_r": -0.3333,
-      "profit_factor": 0.6,
-      "max_drawdown_r": 12.0
+      "trades": 27,
+      "wins": 5,
+      "losses": 22,
+      "win_rate": 18.52,
+      "net_r": -7.0,
+      "expectancy_r": -0.2593,
+      "profit_factor": 0.6818,
+      "max_drawdown_r": 13.0
     }
   },
   "candidate_count": 4,
   "forward_validation": {
     "baseline": {
-      "trades": 3,
-      "wins": 1,
-      "losses": 2,
-      "win_rate": 33.33,
-      "net_r": 0.595,
-      "expectancy_r": 0.1983,
-      "profit_factor": 1.2548,
-      "max_drawdown_r": 2.335
+      "trades": 7,
+      "wins": 2,
+      "losses": 5,
+      "win_rate": 28.57,
+      "net_r": -2.643,
+      "expectancy_r": -0.3776,
+      "profit_factor": 0.6563,
+      "max_drawdown_r": 4.244
     },
     "candidate": {
-      "trades": 2,
+      "trades": 5,
       "wins": 0,
-      "losses": 2,
+      "losses": 5,
       "win_rate": 0.0,
-      "net_r": -2.335,
-      "expectancy_r": -1.1677,
+      "net_r": -7.625,
+      "expectancy_r": -1.525,
       "profit_factor": 0.0,
-      "max_drawdown_r": 2.335
+      "max_drawdown_r": 7.625
     },
     "started_at": "2026-12-17 03:49:56.431072+00:00",
     "cost_bps_round_trip": 10.0
