@@ -1,7 +1,7 @@
 {
   "status": "RUNNING",
   "started_at": "2026-12-17 03:49:56.431072+00:00",
-  "last_candle": "2026-12-25 15:00:00+00:00",
+  "last_candle": "2026-12-25 15:15:00+00:00",
   "gap_count": 0,
   "cost_bps_round_trip": 10.0,
   "baseline": {
@@ -17,7 +17,13 @@
       "ob_lookback": 6,
       "sl_buffer_atr": 0.1
     },
-    "open": null,
+    "open": {
+      "entry_time": "2026-12-25 15:15:00+00:00",
+      "side": "BUY",
+      "entry": 1567.81,
+      "stop_loss": 1563.27,
+      "take_profit": 1581.44
+    },
     "closed": [
       {
         "entry_time": "2026-12-22 05:00:00+00:00",
@@ -114,7 +120,13 @@
       "ob_lookback": 6,
       "sl_buffer_atr": 0.1
     },
-    "open": null,
+    "open": {
+      "entry_time": "2026-12-25 15:15:00+00:00",
+      "side": "BUY",
+      "entry": 1567.81,
+      "stop_loss": 1563.27,
+      "take_profit": 1581.44
+    },
     "closed": [
       {
         "entry_time": "2026-12-22 05:00:00+00:00",
