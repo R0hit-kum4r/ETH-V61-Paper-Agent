@@ -1357,3 +1357,4 @@ signal_time,strategy,action,reason,trade_id,price,ema_gap_pct,atr_pct,zone_age_h
 2026-12-31 12:00:00+00:00,v61-baseline,HOLD,No valid V6.1 setup. Trend=BULLISH. Waiting for FVG/OB retest.,,1636.11,0.47318042905178537,0.3694739351266098,,,12-18
 2026-12-31 12:15:00+00:00,v61-baseline,HOLD,No valid V6.1 setup. Trend=BULLISH. Waiting for FVG/OB retest.,,1633.31,0.4444514952789508,0.37286246946384843,,,12-18
 2026-12-31 12:30:00+00:00,v61-baseline,HOLD,No valid V6.1 setup. Trend=BULLISH. Waiting for FVG/OB retest.,,1639.26,0.43593338507008333,0.3790473401761422,,,12-18
+2026-12-31 12:45:00+00:00,v61-baseline,HOLD,No valid V6.1 setup. Trend=BULLISH. Waiting for FVG/OB retest.,,1637.3,0.4221090024230314,0.34695622584219754,,,12-18
