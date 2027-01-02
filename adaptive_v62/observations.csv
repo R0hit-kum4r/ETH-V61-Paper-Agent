@@ -1500,3 +1500,4 @@ signal_time,strategy,action,reason,trade_id,price,ema_gap_pct,atr_pct,zone_age_h
 2027-01-01 23:45:00+00:00,v61-baseline,HOLD,No valid V6.1 setup. Trend=BEARISH. Waiting for FVG/OB retest.,,1548.18,-1.1029302907912857,0.8130745225269128,,,18-24
 2027-01-02 00:00:00+00:00,v61-baseline,HOLD,Weekend filter active.,,1534.48,-1.2141229629378245,0.9060770703151209,,,00-06
 2027-01-02 00:15:00+00:00,v61-baseline,HOLD,Weekend filter active.,,1531.82,-1.3096678511608144,0.9366076208133387,,,00-06
+2027-01-02 00:30:00+00:00,v61-baseline,HOLD,Weekend filter active.,,1528.79,-1.3998492186717604,0.8812291326567339,,,00-06
